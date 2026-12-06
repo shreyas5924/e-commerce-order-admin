@@ -1,0 +1,91 @@
+<div class="page-card">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h1 class="h3 mb-1">Create Order</h1>
+      <p class="text-muted mb-0">Select a customer and add one or more active products. The backend calculates all totals.</p>
+    </div>
+    <a class="btn btn-outline-secondary" routerLink="/orders">Back to Orders</a>
+  </div>
+
+  <app-error-alert [message]="errorMessage()" (dismissed)="clearError()" />
+
+  @if (loading()) {
+    <app-loading-spinner message="Loading customers and products..." />
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="saveOrder()" novalidate>
+      <div class="mb-4">
+        <label class="form-label" for="customerId">Customer <span class="text-danger">*</span></label>
+        <select
+          id="customerId"
+          class="form-select"
+          [class.is-invalid]="getCustomerError() !== ''"
+          formControlName="customerId">
+          <option value="">Select customer...</option>
+          @for (cust of customers(); track cust.customerId) {
+            <option [value]="cust.customerId">
+              {{ cust.fullName }} ({{ cust.customerCode }})
+            </option>
+          }
+        </select>
+        <app-field-error [message]="getCustomerError()" />
+      </div>
+
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="h5 mb-0">Order Items</h2>
+        <button type="button" class="btn btn-sm btn-outline-primary" (click)="addRow()">+ Add Item Row</button>
+      </div>
+
+      <div formArrayName="items" class="d-flex flex-column gap-3 mb-4">
+        @for (row of itemsArray.controls; track row; let i = $index) {
+          <div class="row g-2 align-items-start border rounded p-3 bg-light" [formGroupName]="i">
+            <div class="col-md-7">
+              <label class="form-label small mb-1" [for]="'product-' + i">Product <span class="text-danger">*</span></label>
+              <select
+                [id]="'product-' + i"
+                class="form-select"
+                [class.is-invalid]="getRowError(i, 'productId') !== ''"
+                formControlName="productId">
+                <option value="">Select active product...</option>
+                @for (prod of products(); track prod.productId) {
+                  <option [value]="prod.productId">
+                    {{ prod.productName }} ({{ prod.sku }}) - {{ prod.unitPrice | number: '1.2-2' }} [Stock: {{ prod.stockQuantity }}]
+                  </option>
+                }
+              </select>
+              <app-field-error [message]="getRowError(i, 'productId')" />
+            </div>
+
+            <div class="col-md-3">
+              <label class="form-label small mb-1" [for]="'quantity-' + i">Quantity <span class="text-danger">*</span></label>
+              <input
+                [id]="'quantity-' + i"
+                type="number"
+                step="1"
+                class="form-control"
+                [class.is-invalid]="getRowError(i, 'quantity') !== ''"
+                formControlName="quantity" />
+              <app-field-error [message]="getRowError(i, 'quantity')" />
+            </div>
+
+            <div class="col-md-2 d-flex align-items-end pt-md-4">
+              <button
+                type="button"
+                class="btn btn-outline-danger w-100"
+                [disabled]="itemsArray.length <= 1"
+                (click)="removeRow(i)">
+                Remove
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          {{ saving() ? 'Creating...' : 'Create Order' }}
+        </button>
+        <a class="btn btn-outline-secondary" routerLink="/orders">Cancel</a>
+      </div>
+    </form>
+  }
+</div>

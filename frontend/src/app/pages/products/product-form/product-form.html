@@ -1,0 +1,109 @@
+<div class="page-card">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">{{ isEditMode() ? 'Edit Product' : 'New Product' }}</h1>
+    <a class="btn btn-outline-secondary" routerLink="/products">Back to Products</a>
+  </div>
+
+  <app-error-alert [message]="errorMessage()" (dismissed)="clearError()" />
+
+  @if (loading()) {
+    <app-loading-spinner message="Loading product..." />
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="saveProduct()" novalidate>
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label" for="sku">SKU <span class="text-danger">*</span></label>
+          <input
+            id="sku"
+            type="text"
+            class="form-control"
+            [class.is-invalid]="getError('sku') !== ''"
+            formControlName="sku"
+            placeholder="e.g. ELEC-101" />
+          <app-field-error [message]="getError('sku')" />
+        </div>
+
+        <div class="col-md-8">
+          <label class="form-label" for="productName">Product Name <span class="text-danger">*</span></label>
+          <input
+            id="productName"
+            type="text"
+            class="form-control"
+            [class.is-invalid]="getError('productName') !== ''"
+            formControlName="productName"
+            placeholder="e.g. Wireless Keyboard" />
+          <app-field-error [message]="getError('productName')" />
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label" for="categoryId">Category <span class="text-danger">*</span></label>
+          <select
+            id="categoryId"
+            class="form-select"
+            [class.is-invalid]="getError('categoryId') !== ''"
+            formControlName="categoryId">
+            <option value="">Select category...</option>
+            @for (cat of categories(); track cat.categoryId) {
+              <option [value]="cat.categoryId">
+                {{ cat.categoryName }}{{ cat.active ? '' : ' (Inactive)' }}
+              </option>
+            }
+          </select>
+          <app-field-error [message]="getError('categoryId')" />
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label" for="unitPrice">Unit Price <span class="text-danger">*</span></label>
+          <input
+            id="unitPrice"
+            type="number"
+            step="0.01"
+            class="form-control"
+            [class.is-invalid]="getError('unitPrice') !== ''"
+            formControlName="unitPrice"
+            placeholder="0.00" />
+          <app-field-error [message]="getError('unitPrice')" />
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label" for="stockQuantity">Stock Quantity <span class="text-danger">*</span></label>
+          <input
+            id="stockQuantity"
+            type="number"
+            step="1"
+            class="form-control"
+            [class.is-invalid]="getError('stockQuantity') !== ''"
+            formControlName="stockQuantity"
+            placeholder="0" />
+          <app-field-error [message]="getError('stockQuantity')" />
+        </div>
+
+        <div class="col-12">
+          <label class="form-label" for="description">Description</label>
+          <textarea
+            id="description"
+            rows="3"
+            class="form-control"
+            [class.is-invalid]="getError('description') !== ''"
+            formControlName="description"
+            placeholder="Optional description (max 500 characters)"></textarea>
+          <app-field-error [message]="getError('description')" />
+        </div>
+
+        <div class="col-12">
+          <div class="form-check">
+            <input id="active" type="checkbox" class="form-check-input" formControlName="active" />
+            <label class="form-check-label" for="active">Active (available to add to orders)</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="d-flex gap-2 mt-4">
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          {{ saving() ? 'Saving...' : 'Save Product' }}
+        </button>
+        <a class="btn btn-outline-secondary" routerLink="/products">Cancel</a>
+      </div>
+    </form>
+  }
+</div>

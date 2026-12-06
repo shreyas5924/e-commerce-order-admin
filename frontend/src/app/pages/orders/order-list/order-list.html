@@ -1,0 +1,84 @@
+<div class="page-card">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <h1 class="h3 mb-1">Orders</h1>
+      <p class="text-muted mb-0">Search by order number or customer, filter by status and date range, or create a new order.</p>
+    </div>
+    <a class="btn btn-primary" routerLink="/orders/new">+ New Order</a>
+  </div>
+
+  <form class="row g-2 mb-3 align-items-start" [formGroup]="filterForm" (ngSubmit)="onFilter()">
+    <div class="col-md-3">
+      <label class="form-label small text-muted mb-1" for="orderSearch">Search</label>
+      <input
+        id="orderSearch"
+        type="text"
+        class="form-control"
+        placeholder="Order # or customer..."
+        formControlName="search" />
+    </div>
+
+    <div class="col-md-2">
+      <label class="form-label small text-muted mb-1" for="orderStatus">Status</label>
+      <select id="orderStatus" class="form-select" formControlName="status" (change)="onFilter()">
+        <option value="">All Statuses</option>
+        <option value="DRAFT">DRAFT</option>
+        <option value="CONFIRMED">CONFIRMED</option>
+        <option value="FULFILLED">FULFILLED</option>
+        <option value="CANCELLED">CANCELLED</option>
+      </select>
+    </div>
+
+    <div class="col-md-2">
+      <label class="form-label small text-muted mb-1" for="fromDate">From Date</label>
+      <input
+        id="fromDate"
+        type="date"
+        class="form-control"
+        [class.is-invalid]="fromDateError() !== ''"
+        [max]="getTodayString()"
+        formControlName="fromDate" />
+      <app-field-error [message]="fromDateError()" />
+    </div>
+
+    <div class="col-md-2">
+      <label class="form-label small text-muted mb-1" for="toDate">To Date</label>
+      <input
+        id="toDate"
+        type="date"
+        class="form-control"
+        [class.is-invalid]="toDateError() !== ''"
+        [max]="getTodayString()"
+        formControlName="toDate" />
+      <app-field-error [message]="toDateError()" />
+    </div>
+
+    <div class="col-md-3 d-flex gap-2 mt-md-4 pt-md-1">
+      <button type="submit" class="btn btn-outline-primary">Apply Filters</button>
+      <button type="button" class="btn btn-outline-secondary" (click)="onClear()">Clear</button>
+    </div>
+  </form>
+
+  <app-error-alert [message]="errorMessage()" (dismissed)="clearError()" />
+
+  @if (loading()) {
+    <app-loading-spinner message="Loading orders..." />
+  } @else {
+    <app-data-table
+      [columns]="columns"
+      [rows]="orders()"
+      [showEdit]="false"
+      emptyMessage="No orders found."
+      (viewRow)="onView($event)"
+      (deleteRow)="askDelete($event)" />
+  }
+</div>
+
+<app-confirm-dialog
+  [visible]="confirmVisible()"
+  title="Delete Order"
+  [message]="confirmMessage()"
+  confirmText="Delete"
+  confirmClass="btn-danger"
+  (confirmed)="confirmDelete()"
+  (cancelled)="cancelDelete()" />

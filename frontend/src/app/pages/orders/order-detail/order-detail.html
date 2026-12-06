@@ -1,0 +1,212 @@
+<div class="page-card">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">Order Details</h1>
+    <a class="btn btn-outline-secondary" routerLink="/orders">Back to Orders</a>
+  </div>
+
+  <app-error-alert [message]="errorMessage()" (dismissed)="clearError()" />
+
+  @if (loading()) {
+    <app-loading-spinner message="Loading order details..." />
+  } @else if (order(); as current) {
+    <div class="row g-3 mb-4">
+      <div class="col-md-6">
+        <div class="border rounded p-3 h-100 bg-light">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="fw-semibold fs-5">{{ current.orderNumber }}</span>
+            <app-status-badge [status]="current.orderStatus" />
+          </div>
+          <p class="mb-1"><strong>Customer:</strong> {{ current.customerName }} ({{ current.customerCode }})</p>
+          <p class="mb-0"><strong>Order Date:</strong> {{ current.orderDate | date: 'yyyy-MM-dd HH:mm' }}</p>
+
+          @if (current.orderStatus === 'DRAFT') {
+            <form class="row g-2 mt-3 align-items-end" [formGroup]="customerForm" (ngSubmit)="changeCustomer()">
+              <div class="col-8">
+                <label class="form-label small mb-1" for="changeCustomer">Change Customer (DRAFT only)</label>
+                <select id="changeCustomer" class="form-select form-select-sm" formControlName="customerId">
+                  @for (cust of customers(); track cust.customerId) {
+                    <option [value]="cust.customerId">
+                      {{ cust.fullName }} ({{ cust.customerCode }})
+                    </option>
+                  }
+                </select>
+              </div>
+              <div class="col-4">
+                <button type="submit" class="btn btn-sm btn-outline-primary w-100" [disabled]="busy()">
+                  Update
+                </button>
+              </div>
+            </form>
+          }
+        </div>
+      </div>
+
+      <div class="col-md-6">
+        <div class="border rounded p-3 h-100 bg-light">
+          <h2 class="h6 text-uppercase text-muted mb-2">Status History</h2>
+          <ul class="list-unstyled mb-3 small">
+            <li><strong>Created (DRAFT):</strong> {{ current.orderDate | date: 'yyyy-MM-dd HH:mm' }}</li>
+            <li><strong>Confirmed At:</strong> {{ current.confirmedAt ? (current.confirmedAt | date: 'yyyy-MM-dd HH:mm') : '-' }}</li>
+            <li><strong>Fulfilled At:</strong> {{ current.fulfilledAt ? (current.fulfilledAt | date: 'yyyy-MM-dd HH:mm') : '-' }}</li>
+            <li><strong>Cancelled At:</strong> {{ current.cancelledAt ? (current.cancelledAt | date: 'yyyy-MM-dd HH:mm') : '-' }}</li>
+          </ul>
+
+          <div class="d-flex flex-wrap gap-2">
+            @if (current.orderStatus === 'DRAFT') {
+              <button type="button" class="btn btn-sm btn-success" [disabled]="busy()" (click)="askStatusChange('CONFIRMED')">
+                Confirm Order
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-danger" [disabled]="busy()" (click)="askStatusChange('CANCELLED')">
+                Cancel Order
+              </button>
+              <button type="button" class="btn btn-sm btn-danger" [disabled]="busy()" (click)="askDeleteOrder()">
+                Delete Draft
+              </button>
+            } @else if (current.orderStatus === 'CONFIRMED') {
+              <button type="button" class="btn btn-sm btn-primary" [disabled]="busy()" (click)="askStatusChange('FULFILLED')">
+                Mark Fulfilled
+              </button>
+              <button type="button" class="btn btn-sm btn-danger" [disabled]="busy()" (click)="askStatusChange('CANCELLED')">
+                Cancel Order
+              </button>
+            } @else {
+              <span class="text-muted small">Order is {{ current.orderStatus }} and cannot be modified.</span>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h2 class="h5 mb-2">Order Items</h2>
+    @if (current.items.length === 0) {
+      <div class="alert alert-warning">
+        This draft order currently has no items. Add at least one item before confirming it.
+      </div>
+    } @else {
+      <div class="table-responsive mb-4">
+        <table class="table table-bordered align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>SKU</th>
+              <th>Product</th>
+              <th class="text-end">Unit Price</th>
+              <th style="width: 190px;">Quantity</th>
+              <th class="text-end">Line Total</th>
+              @if (current.orderStatus === 'DRAFT') {
+                <th class="text-end">Actions</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of current.items; track item.orderItemId) {
+              <tr>
+                <td><code>{{ item.productSku }}</code></td>
+                <td>{{ item.productName }}</td>
+                <td class="text-end">{{ item.unitPrice | number: '1.2-2' }}</td>
+                <td>
+                  @if (current.orderStatus === 'DRAFT') {
+                    <div class="input-group input-group-sm">
+                      <input
+                        type="number"
+                        step="1"
+                        class="form-control"
+                        [class.is-invalid]="!!itemErrors()[item.orderItemId]"
+                        [value]="quantityInputs()[item.orderItemId] ?? ''"
+                        (input)="onQuantityInput(item.orderItemId, $event)" />
+                      <button
+                        type="button"
+                        class="btn btn-outline-primary"
+                        [disabled]="busy()"
+                        (click)="saveItemQuantity(item)">
+                        Save
+                      </button>
+                    </div>
+                    <app-field-error [message]="itemErrors()[item.orderItemId] ?? ''" />
+                  } @else {
+                    {{ item.quantity }}
+                  }
+                </td>
+                <td class="text-end fw-semibold">{{ item.lineTotal | number: '1.2-2' }}</td>
+                @if (current.orderStatus === 'DRAFT') {
+                  <td class="text-end">
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-danger"
+                      [disabled]="busy()"
+                      (click)="askRemoveItem(item)">
+                      Remove
+                    </button>
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    @if (current.orderStatus === 'DRAFT') {
+      <div class="border rounded p-3 mb-4 bg-light">
+        <h3 class="h6 mb-2">Add Item to Draft Order</h3>
+        <form class="row g-2 align-items-start" [formGroup]="addItemForm" (ngSubmit)="addItem()" novalidate>
+          <div class="col-md-7">
+            <select
+              class="form-select"
+              [class.is-invalid]="getAddError('productId') !== ''"
+              formControlName="productId">
+              <option value="">Select active product...</option>
+              @for (prod of products(); track prod.productId) {
+                <option [value]="prod.productId">
+                  {{ prod.productName }} ({{ prod.sku }}) - {{ prod.unitPrice | number: '1.2-2' }} [Stock: {{ prod.stockQuantity }}]
+                </option>
+              }
+            </select>
+            <app-field-error [message]="getAddError('productId')" />
+          </div>
+          <div class="col-md-3">
+            <input
+              type="number"
+              step="1"
+              class="form-control"
+              [class.is-invalid]="getAddError('quantity') !== ''"
+              formControlName="quantity"
+              placeholder="Qty" />
+            <app-field-error [message]="getAddError('quantity')" />
+          </div>
+          <div class="col-md-2">
+            <button type="submit" class="btn btn-outline-primary w-100" [disabled]="busy()">Add Item</button>
+          </div>
+        </form>
+      </div>
+    }
+
+    <div class="row justify-content-end">
+      <div class="col-md-5 col-lg-4">
+        <div class="border rounded p-3 bg-light">
+          <div class="d-flex justify-content-between mb-1">
+            <span>Subtotal</span>
+            <span>{{ current.subtotal | number: '1.2-2' }}</span>
+          </div>
+          <div class="d-flex justify-content-between mb-2">
+            <span>Tax (18%)</span>
+            <span>{{ current.taxAmount | number: '1.2-2' }}</span>
+          </div>
+          <hr class="my-2" />
+          <div class="d-flex justify-content-between fw-bold fs-5">
+            <span>Grand Total</span>
+            <span>{{ current.grandTotal | number: '1.2-2' }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</div>
+
+<app-confirm-dialog
+  [visible]="confirmVisible()"
+  [title]="confirmTitle()"
+  [message]="confirmMessage()"
+  [confirmText]="confirmButtonText()"
+  [confirmClass]="confirmButtonClass()"
+  (confirmed)="confirmAction()"
+  (cancelled)="cancelDialog()" />

@@ -1,0 +1,16 @@
+/*
+ * Purpose: Global CSS rules layered on top of Bootstrap 5.3.9 across all Angular pages.
+ * Works with: angular.json (loads bootstrap.min.css before this file) and all components.
+ */
+
+body {
+  background-color: #f8f9fa;
+  color: #212529;
+}
+
+.page-card {
+  background-color: #ffffff;
+  border: 1px solid #dee2e6;
+  border-radius: 0.5rem;
+  padding: 1.5rem;
+}

@@ -1,0 +1,19 @@
+@if (visible) {
+  <div class="modal d-block confirm-backdrop" tabindex="-1" role="dialog" aria-modal="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content shadow">
+        <div class="modal-header">
+          <h5 class="modal-title">{{ title }}</h5>
+          <button type="button" class="btn-close" aria-label="Close" (click)="onCancel()"></button>
+        </div>
+        <div class="modal-body">
+          <p class="mb-0">{{ message }}</p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" (click)="onCancel()">Cancel</button>
+          <button type="button" class="btn" [class]="confirmClass" (click)="onConfirm()">{{ confirmText }}</button>
+        </div>
+      </div>
+    </div>
+  </div>
+}

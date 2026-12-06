@@ -1,0 +1,49 @@
+<div class="page-card">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">Customer Details</h1>
+    <a class="btn btn-outline-secondary" routerLink="/customers">Back to Customers</a>
+  </div>
+
+  <app-error-alert [message]="errorMessage()" (dismissed)="clearError()" />
+
+  @if (loading()) {
+    <app-loading-spinner message="Loading customer details..." />
+  } @else if (customer(); as item) {
+    <dl class="row mb-4">
+      <dt class="col-sm-3">ID</dt>
+      <dd class="col-sm-9">{{ item.customerId }}</dd>
+
+      <dt class="col-sm-3">Customer Code</dt>
+      <dd class="col-sm-9"><code>{{ item.customerCode }}</code></dd>
+
+      <dt class="col-sm-3">Full Name</dt>
+      <dd class="col-sm-9 fw-semibold">{{ item.fullName }}</dd>
+
+      <dt class="col-sm-3">Email</dt>
+      <dd class="col-sm-9">{{ item.email }}</dd>
+
+      <dt class="col-sm-3">Phone</dt>
+      <dd class="col-sm-9">{{ item.phone }}</dd>
+
+      <dt class="col-sm-3">Billing Address</dt>
+      <dd class="col-sm-9">{{ item.billingAddress }}</dd>
+
+      <dt class="col-sm-3">Shipping Address</dt>
+      <dd class="col-sm-9">{{ item.shippingAddress }}</dd>
+    </dl>
+
+    <div class="d-flex flex-wrap gap-2">
+      <a class="btn btn-primary" [routerLink]="['/customers', item.customerId, 'edit']">Edit</a>
+      <button type="button" class="btn btn-danger" (click)="askDelete()">Delete</button>
+    </div>
+  }
+</div>
+
+<app-confirm-dialog
+  [visible]="confirmVisible()"
+  title="Delete Customer"
+  [message]="confirmMessage()"
+  confirmText="Delete"
+  confirmClass="btn-danger"
+  (confirmed)="confirmDelete()"
+  (cancelled)="cancelDelete()" />

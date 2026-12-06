@@ -1,0 +1,57 @@
+@if (rows.length === 0) {
+  <div class="alert alert-light border text-muted mb-0">{{ emptyMessage }}</div>
+} @else {
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          @for (col of columns; track col.key) {
+            <th scope="col">{{ col.label }}</th>
+          }
+          @if (hasActions()) {
+            <th scope="col" class="text-end">Actions</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows; track $index) {
+          <tr>
+            @for (col of columns; track col.key) {
+              <td>
+                @if (col.type === 'status') {
+                  <app-status-badge [status]="row[col.key]" />
+                } @else if (col.type === 'active') {
+                  <app-status-badge [status]="row[col.key] ? 'ACTIVE' : 'INACTIVE'" />
+                } @else if (col.type === 'currency') {
+                  {{ row[col.key] | number: '1.2-2' }}
+                } @else if (col.type === 'date') {
+                  {{ row[col.key] | date: 'yyyy-MM-dd HH:mm' }}
+                } @else {
+                  {{ row[col.key] ?? '-' }}
+                }
+              </td>
+            }
+            @if (hasActions()) {
+              <td class="text-end text-nowrap">
+                <div class="btn-group btn-group-sm" role="group">
+                  @if (showView) {
+                    <button type="button" class="btn btn-outline-secondary" (click)="onView(row)">View</button>
+                  }
+                  @if (showEdit) {
+                    <button type="button" class="btn btn-outline-primary" (click)="onEdit(row)">Edit</button>
+                  }
+                  @if (showDeactivate && row['active']) {
+                    <button type="button" class="btn btn-outline-warning" (click)="onDeactivate(row)">Deactivate</button>
+                  }
+                  @if (showDelete) {
+                    <button type="button" class="btn btn-outline-danger" (click)="onDelete(row)">Delete</button>
+                  }
+                </div>
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

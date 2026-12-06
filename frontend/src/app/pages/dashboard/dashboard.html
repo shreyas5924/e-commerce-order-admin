@@ -1,0 +1,121 @@
+<div class="page-card">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+      <h1 class="h3 mb-1">Dashboard</h1>
+      <p class="text-muted mb-0">Live overview of catalogue counts, order statuses, sales totals, and recent orders.</p>
+    </div>
+    <div class="d-flex gap-2">
+      <button type="button" class="btn btn-outline-secondary" (click)="loadSummary()">Refresh</button>
+      <a class="btn btn-primary" routerLink="/orders/new">+ New Order</a>
+    </div>
+  </div>
+
+  <app-error-alert [message]="errorMessage()" (dismissed)="clearError()" />
+
+  @if (loading()) {
+    <app-loading-spinner message="Loading dashboard..." />
+  } @else if (summary(); as data) {
+    <div class="row g-3 mb-4">
+      <div class="col-sm-6 col-lg-3">
+        <div class="card h-100 border-primary">
+          <div class="card-body">
+            <div class="text-muted small">Total Sales (Confirmed + Fulfilled)</div>
+            <div class="fs-3 fw-bold text-primary mt-1">{{ data.totalSales | number: '1.2-2' }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-sm-6 col-lg-3">
+        <div class="card h-100">
+          <div class="card-body">
+            <div class="text-muted small">Categories</div>
+            <div class="fs-3 fw-bold mt-1">{{ data.totalCategories }}</div>
+            <a class="small text-decoration-none" routerLink="/categories">Manage categories</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-sm-6 col-lg-3">
+        <div class="card h-100">
+          <div class="card-body">
+            <div class="text-muted small">Active Products</div>
+            <div class="fs-3 fw-bold mt-1">{{ data.activeProducts }}</div>
+            <a class="small text-decoration-none" routerLink="/products">Manage products</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-sm-6 col-lg-3">
+        <div class="card h-100">
+          <div class="card-body">
+            <div class="text-muted small">Customers</div>
+            <div class="fs-3 fw-bold mt-1">{{ data.totalCustomers }}</div>
+            <a class="small text-decoration-none" routerLink="/customers">Manage customers</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-4 col-lg">
+        <div class="card h-100 bg-light">
+          <div class="card-body py-3">
+            <div class="text-muted small">Draft Orders</div>
+            <div class="fs-4 fw-semibold">{{ data.draftOrders }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-6 col-md-4 col-lg">
+        <div class="card h-100 bg-light">
+          <div class="card-body py-3">
+            <div class="text-muted small">Confirmed Orders</div>
+            <div class="fs-4 fw-semibold text-primary">{{ data.confirmedOrders }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-6 col-md-4 col-lg">
+        <div class="card h-100 bg-light">
+          <div class="card-body py-3">
+            <div class="text-muted small">Fulfilled Orders</div>
+            <div class="fs-4 fw-semibold text-success">{{ data.fulfilledOrders }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-6 col-md-6 col-lg">
+        <div class="card h-100 bg-light">
+          <div class="card-body py-3">
+            <div class="text-muted small">Cancelled Orders</div>
+            <div class="fs-4 fw-semibold text-danger">{{ data.cancelledOrders }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-md-6 col-lg">
+        <div class="card h-100" [class.border-warning]="data.delayedOrders > 0">
+          <div class="card-body py-3">
+            <div class="text-muted small">Delayed Orders (&gt; 3 days)</div>
+            <div class="fs-4 fw-semibold" [class.text-warning]="data.delayedOrders > 0">
+              {{ data.delayedOrders }}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <h2 class="h5 mb-0">5 Most Recent Orders</h2>
+      <a class="btn btn-sm btn-outline-primary" routerLink="/orders">View All Orders</a>
+    </div>
+
+    <app-data-table
+      [columns]="recentColumns"
+      [rows]="data.recentOrders"
+      [showEdit]="false"
+      [showDelete]="false"
+      emptyMessage="No orders placed yet."
+      (viewRow)="onViewOrder($event)" />
+  }
+</div>
